@@ -1,0 +1,65 @@
+{
+  "organization": "aynaghor",
+  "namespace": "paglaai-orchestrator",
+  "version": "1.0.0",
+  "auth": {
+    "scheme": "bearer"
+  },
+  "servers": [
+    {
+      "url": "https://api.aynaghor.space",
+      "description": "Production API"
+    }
+  ],
+  "docs": {
+    "title": "PaglaAI Orchestrator",
+    "description": "Intelligence, unhinged. The architectural mind behind the AYNAGHOR ecosystem.",
+    "colors": {
+      "primary": "#0A0A0B",
+      "secondary": "#FAFAFA"
+    },
+    "layout": "sidebar",
+    "pages": [
+      {
+        "path": "/",
+        "title": "Introduction",
+        "icon": "home"
+      },
+      {
+        "path": "/hardware",
+        "title": "Hardware & Environment",
+        "icon": "server"
+      },
+      {
+        "path": "/paglaos",
+        "title": "PaglaOS",
+        "icon": "desktop"
+      },
+      {
+        "path": "/paglaapi",
+        "title": "PaglaAPI",
+        "icon": "link"
+      },
+      {
+        "path": "/paglacpp",
+        "title": "PaglaCPP",
+        "icon": "code"
+      },
+      {
+        "path": "/paglamlx",
+        "title": "PaglaMLX",
+        "icon": "cpu"
+      },
+      {
+        "path": "/paglamtp",
+        "title": "PaglaMTP",
+        "icon": "network"
+      },
+      {
+        "path": "/orchestration",
+        "title": "Multi-Agent Routing",
+        "icon": "route"
+      }
+    ]
+  }
+}

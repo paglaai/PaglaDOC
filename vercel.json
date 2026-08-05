@@ -1,0 +1,23 @@
+{
+  "projectName": "paglaai-docs",
+  "buildCommand": "fern generate --to openapi.json && npm run build:docs",
+  "outputDirectory": ".fern/docs",
+  "framework": "nextjs",
+  "env": [
+    "FERN_TOKEN"
+  ],
+  "regions": [
+    "iad1"
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    }
+  ]
+}
