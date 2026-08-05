@@ -1,0 +1,34 @@
+instances:
+  - url: paglaai.docs.buildwithfern.com
+
+title: PaglaAI Orchestrator
+
+navigation:
+  - page: Introduction
+    path: ../docs/index.md
+  - page: Hardware & Environment
+    path: ../docs/hardware.md
+  - section: Ecosystem Pipeline
+    contents:
+      - page: PaglaOS
+        path: ../docs/paglaos.md
+      - page: PaglaAPI
+        path: ../docs/paglaapi.md
+      - page: PaglaCPP
+        path: ../docs/paglacpp.md
+      - page: PaglaMLX
+        path: ../docs/paglamlx.md
+      - page: PaglaMTP
+        path: ../docs/paglamtp.md
+  - page: Multi-Agent Routing
+    path: ../docs/orchestration.md
+
+colors:
+  accentPrimary: "#0A0A0B"
+  background:
+    dark: "#0A0A0B"
+    light: "#FAFAFA"
+
+# logo:
+#   light: ./logo.png
+#   dark: ./logo.png

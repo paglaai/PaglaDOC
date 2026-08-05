@@ -1,0 +1,13 @@
+{
+  "name": "paglaai-docs",
+  "version": "1.0.0",
+  "scripts": {
+    "docs:build": "fern generate --docs",
+    "build:docs": "fern generate --docs",
+    "docs:preview": "fern generate --docs --preview",
+    "build": "fern generate --docs"
+  },
+  "dependencies": {
+    "fern-api": "latest"
+  }
+}
