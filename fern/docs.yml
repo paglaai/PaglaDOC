@@ -1,34 +1,48 @@
 instances:
   - url: paglaai.docs.buildwithfern.com
 
-title: PaglaAI Orchestrator
+title: PaglaAI Documentation
 
 navigation:
   - page: Introduction
     path: ../docs/index.md
-  - page: Hardware & Environment
+  - page: Hardware & Platform Constraints
     path: ../docs/hardware.md
-  - section: Ecosystem Pipeline
-    contents:
-      - page: PaglaOS
-        path: ../docs/paglaos.md
-      - page: PaglaAPI
-        path: ../docs/paglaapi.md
-      - page: PaglaCPP
-        path: ../docs/paglacpp.md
-      - page: PaglaMLX
-        path: ../docs/paglamlx.md
-      - page: PaglaMTP
-        path: ../docs/paglamtp.md
-  - page: Multi-Agent Routing
+  - page: Multi-Agent Orchestration
     path: ../docs/orchestration.md
+  - section: Core Ecosystem
+    contents:
+      - page: PaglaSPACE Gateway
+        path: ../docs/paglaspace.md
+      - page: PaglaDESIGN Authority
+        path: ../docs/pagladesign.md
+      - page: PaglaMLX Engine
+        path: ../docs/paglamlx.md
+      - page: PaglaGPT Workspace
+        path: ../docs/paglagpt.md
+      - page: PaglaROUTER Gateway
+        path: ../docs/paglarouter.md
+      - page: PaglaDOC Documentation
+        path: ../docs/pagladoc.md
+      - page: PaglaEXTENSION Companion
+        path: ../docs/paglaextension.md
+      - page: B3K4R Agent
+        path: ../docs/b3k4r.md
+      - page: PaglaOS Specification
+        path: ../docs/paglaos.md
+      - page: PaglaAPI Contract
+        path: ../docs/paglaapi.md
+      - page: PaglaCPP Bindings
+        path: ../docs/paglacpp.md
+      - page: PaglaMTP Spec
+        path: ../docs/paglamtp.md
+      - page: Browser Capabilities
+        path: ../docs/browser-capability.md
+  - api: Inference & Router API
+    openapi: ./openapi.yml
 
 colors:
-  accentPrimary: "#0A0A0B"
+  accentPrimary: "#6B7EFF"
   background:
     dark: "#0A0A0B"
     light: "#FAFAFA"
-
-# logo:
-#   light: ./logo.png
-#   dark: ./logo.png
