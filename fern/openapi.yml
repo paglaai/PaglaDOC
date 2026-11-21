@@ -1,129 +1,389 @@
 openapi: 3.0.3
 info:
-  title: Petstore API
-  version: 1.0.0
-  description: A sample API for managing pets.
+  title: PaglaAI Inference & Gateway API
+  version: 2.2.0
+  description: |
+    Production-grade, OpenAI-compatible high-throughput inference and multi-backend routing API
+    for the PaglaAI sovereign ecosystem. Serves local Apple Silicon Metal engines (PaglaMLX)
+    and federated upstream providers through fail-closed intelligent routing.
+  contact:
+    name: PaglaAI Engineering
+    email: info@paglaai.space
+    url: https://www.paglaai.space
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.paglaai.space
+    description: Production Gateway (Cloudflare Edge / Fail-Closed Router)
+  - url: http://127.0.0.1:8080
+    description: Sovereign Local Node (PaglaROUTER on Apple Silicon / PaglaMLX)
 
 paths:
-  /pets:
-    get:
-      summary: List all pets
-      operationId: listPets
-      tags:
-        - pets
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            maximum: 100
-          description: Maximum number of pets to return.
-      responses:
-        "200":
-          description: A list of pets.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Pet"
-        default:
-          description: Unexpected error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+  /v1/chat/completions:
     post:
-      summary: Create a pet
-      operationId: createPet
       tags:
-        - pets
+        - Inference
+      summary: Create chat completion
+      description: |
+        Generates model responses for a given conversation. Fully compatible with OpenAI client SDKs.
+        Routes requests dynamically between local PaglaMLX unified memory and remote providers
+        based on token length, memory headroom, and latency thresholds.
+      operationId: createChatCompletion
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreatePetRequest"
+              $ref: '#/components/schemas/CreateChatCompletionRequest'
       responses:
-        "201":
-          description: The created pet.
+        '200':
+          description: Successful chat completion or server-sent event stream.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Pet"
-        default:
-          description: Unexpected error.
-          content:
-            application/json:
+                $ref: '#/components/schemas/CreateChatCompletionResponse'
+            text/event-stream:
               schema:
-                $ref: "#/components/schemas/Error"
-  /pets/{petId}:
+                type: string
+                description: SSE chunks in format `data: {"id":"...","choices":[{"delta":{"content":"..."}}]}\n\n`
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /v1/models:
     get:
-      summary: Get a pet by ID
-      operationId: getPet
       tags:
-        - pets
-      parameters:
-        - name: petId
-          in: path
-          required: true
-          schema:
-            type: string
-          description: The ID of the pet to retrieve.
+        - Models
+      summary: List available models
+      description: |
+        Returns the list of active models registered with PaglaROUTER and local PaglaMLX instances,
+        including latency metrics, memory footprints, and quantization levels.
+      operationId: listModels
+      security:
+        - BearerAuth: []
       responses:
-        "200":
-          description: The requested pet.
+        '200':
+          description: List of available model descriptors.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Pet"
-        default:
-          description: Unexpected error.
+                $ref: '#/components/schemas/ListModelsResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /v1/embeddings:
+    post:
+      tags:
+        - Embeddings
+      summary: Create embeddings
+      description: Generates high-density vector representations for input text strings.
+      operationId: createEmbeddings
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmbeddingRequest'
+      responses:
+        '200':
+          description: Vector embeddings returned successfully.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: '#/components/schemas/CreateEmbeddingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /health:
+    get:
+      tags:
+        - System
+      summary: Health check probe
+      description: Returns health status of the PaglaROUTER node, memory pressure, and backend connectivity.
+      operationId: checkHealth
+      responses:
+        '200':
+          description: System healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /metrics:
+    get:
+      tags:
+        - System
+      summary: Prometheus metrics endpoint
+      description: Returns real-time latency, throughput, token consumption, and fail-closed counters.
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Prometheus formatted text.
+          content:
+            text/plain:
+              schema:
+                type: string
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
-    Pet:
+    ChatMessage:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant, tool]
+          description: The role of the message author.
+        content:
+          type: string
+          description: The contents of the message.
+        name:
+          type: string
+          description: Optional name of the author.
+
+    CreateChatCompletionRequest:
+      type: object
+      required:
+        - model
+        - messages
+      properties:
+        model:
+          type: string
+          description: ID of the model to query (e.g. `pagla-mlx-qwen-7b`, `gpt-4o`, `claude-3-5-sonnet`).
+          example: pagla-mlx-qwen-7b
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          description: A list of messages comprising the conversation so far.
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          default: 0.7
+          description: Sampling temperature between 0 and 2.
+        top_p:
+          type: number
+          default: 1.0
+          description: Nucleus sampling probability threshold.
+        max_tokens:
+          type: integer
+          description: Maximum number of tokens to generate.
+        stream:
+          type: boolean
+          default: false
+          description: If set, partial message deltas will be sent as SSE events.
+
+    CreateChatCompletionResponse:
       type: object
       required:
         - id
-        - name
+        - object
+        - created
+        - model
+        - choices
+        - usage
       properties:
         id:
           type: string
-          description: Unique identifier for the pet.
-        name:
+          example: chatcmpl-pagla-987abc
+        object:
           type: string
-          description: Name of the pet.
-        tag:
-          type: string
-          description: Optional tag for the pet.
-    CreatePetRequest:
-      type: object
-      required:
-        - name
-      properties:
-        name:
-          type: string
-          description: Name of the pet.
-        tag:
-          type: string
-          description: Optional tag for the pet.
-    Error:
-      type: object
-      required:
-        - code
-        - message
-      properties:
-        code:
+          example: chat.completion
+        created:
           type: integer
-          format: int32
-          description: Error code.
-        message:
+          example: 1732156800
+        model:
           type: string
-          description: Error message.
+          example: pagla-mlx-qwen-7b
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                example: 0
+              message:
+                $ref: '#/components/schemas/ChatMessage'
+              finish_reason:
+                type: string
+                example: stop
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+              example: 42
+            completion_tokens:
+              type: integer
+              example: 128
+            total_tokens:
+              type: integer
+              example: 170
+
+    ModelDescriptor:
+      type: object
+      required:
+        - id
+        - object
+        - created
+        - owned_by
+      properties:
+        id:
+          type: string
+          example: pagla-mlx-qwen-7b
+        object:
+          type: string
+          example: model
+        created:
+          type: integer
+          example: 1732156800
+        owned_by:
+          type: string
+          example: paglaai
+        context_window:
+          type: integer
+          example: 32768
+        latency_p95_ms:
+          type: number
+          example: 18.4
+
+    ListModelsResponse:
+      type: object
+      required:
+        - object
+        - data
+      properties:
+        object:
+          type: string
+          example: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDescriptor'
+
+    CreateEmbeddingRequest:
+      type: object
+      required:
+        - model
+        - input
+      properties:
+        model:
+          type: string
+          example: text-embedding-3-small
+        input:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+    CreateEmbeddingResponse:
+      type: object
+      properties:
+        object:
+          type: string
+          example: list
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              object:
+                type: string
+                example: embedding
+              index:
+                type: integer
+                example: 0
+              embedding:
+                type: array
+                items:
+                  type: number
+        model:
+          type: string
+          example: text-embedding-3-small
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          example: healthy
+        version:
+          type: string
+          example: 2.2.0
+        active_backends:
+          type: integer
+          example: 4
+        memory_usage_gb:
+          type: number
+          example: 9.4
+        max_memory_gb:
+          type: number
+          example: 16.0
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - message
+            - type
+          properties:
+            message:
+              type: string
+            type:
+              type: string
+            code:
+              type: string
+
+  responses:
+    BadRequestError:
+      description: Malformed request payload.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Authentication key missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimitError:
+      description: Rate limit exceeded or backend congested.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalServerError:
+      description: Internal routing or inference engine error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
